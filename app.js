@@ -2733,11 +2733,8 @@ function iniciarTelefoneVisualV9() {
             if(n){e.preventDefault();preencherCompleto(n);}
         });
         campo.addEventListener('input', ()=>{
-            const n=interpretarTelefoneCompletoV9(campo.value);
-            if(n){preencherCompleto(n);return;}
-            const numeros=normalizarTelefone(campo.value);
-            // Não truncar excesso: manter inválido até o usuário corrigir.
-            campo.value=campo===cel && numeros.length>5 && numeros.length<=9 ? numeros.slice(0,5)+'-'+numeros.slice(5) : numeros;
+            const numeros=normalizarTelefone(campo.value).slice(0,campo===ddd?2:9);
+            campo.value=campo===cel && numeros.length>5 ? numeros.slice(0,5)+'-'+numeros.slice(5) : numeros;
             sincronizar();
         });
     }

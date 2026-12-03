@@ -656,3 +656,23 @@ form h2,
 .telefone-exemplo{display:flex;gap:8px;align-items:end;justify-content:center;background:#f9eef2;border-radius:12px;padding:14px 8px;font-weight:700;font-size:16px}
 .telefone-exemplo span{display:flex;flex-direction:column;gap:4px}.telefone-exemplo small{font-size:11px;font-weight:400}.telefone-tutorial button{width:100%;background:#875768;color:#fff}
 #telefoneDDD:focus{outline:3px solid #c28ca3;outline-offset:2px}
+
+/* Centralização do diálogo nativo: neutraliza o reset global de margens. */
+#telefoneTutorial {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Alinhamento dos campos de contato e limites visuais. */
+.telefone-ajuda{margin-top:0;vertical-align:middle}
+.telefone-campo>label{min-height:23px;display:flex;align-items:center}
+.telefone-grupo input,.telefone-pais,#cliente{height:45px;box-sizing:border-box}
+@media (min-width: 769px){
+    .cliente-campo{padding-top:29px}
+    .cliente-campo>label{font-size:12px;margin-bottom:4px}
+}

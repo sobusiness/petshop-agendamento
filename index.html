@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Petlyne - Banho e Tosa</title>
     <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" href="style.css?v=9.0.7-tel1">
+    <link rel="stylesheet" href="style.css?v=9.0.7-tel3">
 </head>
 
 <body>
@@ -18,18 +18,18 @@
 
     <section class="card">
 <div class="form-grid">
-            <div>
+            <div class="telefone-campo">
                 <label for="telefoneDDD">Celular / WhatsApp <button type="button" id="telefoneTutorialAbrir" class="telefone-ajuda" aria-label="Como preencher o telefone">?</button></label>
                 <div class="telefone-grupo">
                     <div><label>País</label><span class="telefone-pais">🇧🇷 +55</span></div>
-                    <div><label for="telefoneDDD">DDD</label><input type="tel" id="telefoneDDD" placeholder="11" inputmode="numeric" autocomplete="tel-area-code" aria-describedby="telefoneFeedback"></div>
-                    <div><label for="telefoneCelular">Celular</label><input type="tel" id="telefoneCelular" placeholder="99999-9999" inputmode="numeric" autocomplete="tel-local" aria-describedby="telefoneFeedback"></div>
+                    <div><label for="telefoneDDD">DDD</label><input type="tel" id="telefoneDDD" maxlength="2" placeholder="11" inputmode="numeric" autocomplete="tel-area-code" aria-describedby="telefoneFeedback"></div>
+                    <div><label for="telefoneCelular">Celular</label><input type="tel" id="telefoneCelular" maxlength="10" placeholder="99999-9999" inputmode="numeric" autocomplete="tel-local" aria-describedby="telefoneFeedback"></div>
                 </div>
                 <input type="hidden" id="telefone">
                 <small id="telefoneFeedback" class="telefone-feedback" aria-live="polite">Exemplo: (11) 99999-9999</small>
             </div>
 
-            <div>
+            <div class="cliente-campo">
                 <label for="cliente">Nome do Cliente</label>
                 <input type="text" id="cliente" placeholder="Digite seu nome">
             </div>
@@ -279,7 +279,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="js/firebase-config.js?v=7.0.0"></script>
 <script src="js/precos-v9.js?v=9.0.20"></script>
-<script src="app.js?v=9.0.20-dec2026-tel1"></script>
+<script src="app.js?v=9.0.20-dec2026-tel3"></script>
 
 </body>
 </html>
