@@ -525,11 +525,12 @@ async function consultarResumoClubeCliente(telefone,pets){
 }
 async function lerResumoClubeClienteV919(telefone, pets) {
     const telefoneBase = telefoneBaseClube(telefone);
-    if (!telefoneBase || !pets?.length || typeof db === "undefined") return null;
+    if (!telefoneBrasileiroValido(telefoneBase) || !pets?.length || typeof db === "undefined") return null;
 
     if(cacheClubePetlyneCliente.get(telefoneBase)===null&&Date.now()-(resumosClubeAusentesEmV919.get(telefoneBase)||0)>=300000)cacheClubePetlyneCliente.delete(telefoneBase);
     if (cacheClubePetlyneCliente.has(telefoneBase)) {
         const resumo = cacheClubePetlyneCliente.get(telefoneBase);
+        if (normalizarTelefone(document.getElementById("telefone").value) !== telefoneBase) return resumo;
         clubePetlyneClienteAtual = resumo;
         if(resumo)mostrarPopupClubeCliente(resumo, pets, telefoneBase);
         return resumo;
@@ -541,6 +542,7 @@ async function lerResumoClubeClienteV919(telefone, pets) {
         if (!snap.exists) {cacheClubePetlyneCliente.set(telefoneBase,null);resumosClubeAusentesEmV919.set(telefoneBase,Date.now());return null;}
         const resumo = { id: snap.id, ...snap.data() };
         cacheClubePetlyneCliente.set(telefoneBase, resumo);
+        if (normalizarTelefone(document.getElementById("telefone").value) !== telefoneBase) return resumo;
         clubePetlyneClienteAtual = resumo;
         mostrarPopupClubeCliente(resumo, pets, telefoneBase);
         return resumo;
@@ -562,7 +564,7 @@ function renderizarTrilhaClube(progresso) {
 }
 
 function mostrarPopupClubeCliente(resumo, pets, telefoneBase) {
-    if (!resumo || popupClubeExibidoSessao.has(telefoneBase)) return;
+    if (normalizarTelefone(document.getElementById("telefone").value) !== telefoneBase || !resumo || popupClubeExibidoSessao.has(telefoneBase)) return;
     popupClubeExibidoSessao.add(telefoneBase);
 
     const progresso = Math.max(0, Math.min(10, Number(resumo.progresso || 0)));
@@ -1065,8 +1067,7 @@ function telefonesEquivalentes(a, b) {
     return Array.from(va).some(numero => vb.has(numero));
 }
 function telefoneBrasileiroValido(valor) {
-    const tamanho = normalizarTelefone(valor).length;
-    return tamanho === 10 || tamanho === 11;
+    return /^(11|12|13|14|15|16|17|18|19|21|22|24|27|28|31|32|33|34|35|37|38|41|42|43|44|45|46|47|48|49|51|53|54|55|61|62|63|64|65|66|67|68|69|71|73|74|75|77|79|81|82|83|84|85|86|87|88|89|91|92|93|94|95|96|97|98|99)9[0-9]{8}$/.test(normalizarTelefone(valor));
 }
 
 
@@ -1143,6 +1144,7 @@ function renderizarPetsCadastrados(pets) {
 const consultasTelefoneV918=new Map();
 async function buscarCadastrosPorTelefoneFirebase(telefoneDigitado) {
     const chave=normalizarTelefone(telefoneDigitado);
+    if (!telefoneBrasileiroValido(chave)) return [];
     if(consultasTelefoneV918.has(chave))return consultasTelefoneV918.get(chave);
     const consulta=consultarCadastrosTelefoneV918(telefoneDigitado);
     consultasTelefoneV918.set(chave,consulta);
@@ -1389,8 +1391,12 @@ function formatarTelefoneCelular(valor) {
 popularSelectRacasCliente();
 
 document.getElementById("telefone").addEventListener("input", function () {
-    this.value = formatarTelefoneCelular(this.value);
-    buscarCadastroTelefoneComDelay();
+    clearTimeout(timeoutBuscaCadastroTelefone);
+    ++sequenciaBuscaTelefone;
+    limparSeletorPetsCadastrados();
+    beneficioClubeSelecionado = null;
+    clubePetlyneClienteAtual = null;
+    if (telefoneBrasileiroValido(this.value)) buscarCadastroTelefoneComDelay();
 });
 
 document.getElementById("especie").addEventListener("change", function () {
@@ -2319,6 +2325,7 @@ let confirmacaoAgendamentoEmAndamento = false;
 
 async function confirmarAgendamentoFinal() {
     if (!dadosPreAgendamento || confirmacaoAgendamentoEmAndamento) return;
+    if (!telefoneBrasileiroValido(dadosPreAgendamento.telefone)) { mostrarAlerta("Informe um celular válido com DDD."); return; }
 
     confirmacaoAgendamentoEmAndamento = true;
     alternarConfirmacaoPreviaProcessando(true);
@@ -2399,6 +2406,7 @@ function limparFormulario() {
     clubePetlyneClienteAtual = null;
     document.getElementById("cliente").value = "";
     document.getElementById("telefone").value = "";
+    limparTelefoneVisualV9();
     limparSeletorPetsCadastrados();
     document.getElementById("pet").value = "";
     document.getElementById("especie").value = "";
@@ -2539,7 +2547,7 @@ validarAgendamento=function(){
  for(const id of ['cliente','telefone','pet','especie','sexo','raca','porte','observacaoPet','data','horario']){
   if(!document.getElementById(id).value.trim()){mostrarAlerta('Preencha todos os dados obrigatórios.');return false;}
  }
- if(!telefoneBrasileiroValido(document.getElementById('telefone').value.replace(/\D/g,''))){mostrarAlerta('Digite um telefone válido com DDD.');return false;}
+ if(!telefoneBrasileiroValido(document.getElementById('telefone').value.replace(/\D/g,''))){mostrarAlerta('Digite um celular válido com DDD e 9 dígitos.');return false;}
  const resumo=calcularServicosSelecionados();
  const principal=obterServicoPrincipalSelecionado()?.nome || document.getElementById('servicoPrincipal').value;
  if(principal&&!precoRegraV9(principal,document.getElementById('especie').value,document.getElementById('porte').value,document.getElementById('tipoTosa').value)){mostrarAlerta('Selecione um serviço e tipo de tosa disponíveis para a raça e porte.');return false;}
@@ -2681,4 +2689,61 @@ limparFormulario=function(){limparOriginalV9();novoPetEmCadastroV93=false;modelo
 document.getElementById('adicionalDentes').addEventListener('change',atualizarResumoServicos);
 document.getElementById('telefone').addEventListener('input',()=>{document.getElementById('selecionarTodosPetsCadastrados').style.display='none';novoPetEmCadastroV93=false;modeloServicosV93=null;modoPetsV92='unico';petsReservaV9=[];atualizarResumoServicos();});
 renderizarReservaV9();
+iniciarTelefoneVisualV9();
 iniciarPagina();
+
+
+// Entrada pública: mantém o campo canônico usado por todos os fluxos existentes.
+function limparTelefoneVisualV9() {
+    document.getElementById('telefoneDDD').value = '';
+    document.getElementById('telefoneCelular').value = '';
+    const msg = document.getElementById('telefoneFeedback');
+    msg.textContent = 'Exemplo: (11) 99999-9999';
+    msg.className = 'telefone-feedback';
+    for (const id of ['telefoneDDD','telefoneCelular']) document.getElementById(id).removeAttribute('aria-invalid');
+    clearTimeout(timeoutBuscaCadastroTelefone);
+    ++sequenciaBuscaTelefone;
+}
+function interpretarTelefoneCompletoV9(valor) {
+    let n = normalizarTelefone(valor);
+    if (n.length === 13 && n.startsWith('55')) n = n.slice(2);
+    return n.length === 11 ? n : null;
+}
+function iniciarTelefoneVisualV9() {
+    const ddd = document.getElementById('telefoneDDD');
+    const cel = document.getElementById('telefoneCelular');
+    const canon = document.getElementById('telefone');
+    const msg = document.getElementById('telefoneFeedback');
+    const guia = document.getElementById('telefoneTutorial');
+    function sincronizar() {
+        const d = normalizarTelefone(ddd.value), c = normalizarTelefone(cel.value);
+        const valido = d.length === 2 && c.length === 9 && telefoneBrasileiroValido(d+c);
+        const novo = valido ? formatarTelefoneCelular(d+c) : '';
+        msg.textContent = valido ? '✓ Formato de celular válido' : 'Informe um DDD válido e 9 dígitos do celular, começando com 9.';
+        msg.className = 'telefone-feedback '+(valido?'telefone-ok':'telefone-erro');
+        ddd.setAttribute('aria-invalid', String(!/^(11|12|13|14|15|16|17|18|19|21|22|24|27|28|31|32|33|34|35|37|38|41|42|43|44|45|46|47|48|49|51|53|54|55|61|62|63|64|65|66|67|68|69|71|73|74|75|77|79|81|82|83|84|85|86|87|88|89|91|92|93|94|95|96|97|98|99)$/.test(d)));
+        cel.setAttribute('aria-invalid', String(!/^9[0-9]{8}$/.test(c)));
+        if (canon.value !== novo) { canon.value = novo; canon.dispatchEvent(new Event('input', {bubbles:true})); }
+    }
+    function preencherCompleto(n) { ddd.value=n.slice(0,2); cel.value=n.slice(2,7)+'-'+n.slice(7); sincronizar(); }
+    for (const campo of [ddd,cel]) {
+        campo.addEventListener('paste', e=>{
+            const texto=e.clipboardData?.getData('text') || '';
+            const n=interpretarTelefoneCompletoV9(texto);
+            if(n){e.preventDefault();preencherCompleto(n);}
+        });
+        campo.addEventListener('input', ()=>{
+            const n=interpretarTelefoneCompletoV9(campo.value);
+            if(n){preencherCompleto(n);return;}
+            const numeros=normalizarTelefone(campo.value);
+            // Não truncar excesso: manter inválido até o usuário corrigir.
+            campo.value=campo===cel && numeros.length>5 && numeros.length<=9 ? numeros.slice(0,5)+'-'+numeros.slice(5) : numeros;
+            sincronizar();
+        });
+    }
+    document.getElementById('telefoneTutorialAbrir').addEventListener('click',()=>{if(!guia.open)guia.showModal();});
+    document.getElementById('telefoneTutorialFechar').addEventListener('click',()=>guia.close());
+    guia.addEventListener('close',()=>{try{sessionStorage.setItem('petlyne_guia_telefone_v1','1');}catch(e){} ddd.focus();});
+    let visto=false;try{visto=sessionStorage.getItem('petlyne_guia_telefone_v1')==='1';}catch(e){}
+    if(!visto && typeof guia.showModal==='function') guia.showModal();
+}

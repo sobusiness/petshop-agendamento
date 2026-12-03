@@ -640,3 +640,19 @@ form h2,
 
 /* V9.0.7 — revisão centralizada */
 #mensagemPrevia{text-align:center}
+
+/* Orientação e validação do WhatsApp */
+.telefone-grupo{display:grid;grid-template-columns:76px 62px minmax(0,1fr);gap:8px;align-items:end}
+.telefone-grupo label{font-size:12px;margin-bottom:4px;display:block}
+.telefone-grupo input{width:100%;min-width:0;box-sizing:border-box;padding:12px 8px}
+.telefone-pais{display:flex;align-items:center;justify-content:center;min-height:44px;background:#f5eef1;border:1px solid #e0d3d8;border-radius:8px;white-space:nowrap;font-size:14px}
+.telefone-feedback{display:block;margin-top:7px;font-size:12px;color:#70636a}
+.telefone-ok{color:#187344}.telefone-erro{color:#a52b39}
+.telefone-grupo input[aria-invalid=true]{border-color:#bd5260}
+.telefone-ajuda{display:inline-flex;width:23px;height:23px;padding:0;align-items:center;justify-content:center;border-radius:50%;font-size:14px;margin-left:5px;background:#875768;color:white}
+.telefone-tutorial{box-sizing:border-box;width:min(420px,calc(100% - 28px));border:0;border-radius:18px;padding:24px;color:#533b43;background:#fff;box-shadow:0 12px 50px #0004}
+.telefone-tutorial::backdrop{background:rgba(40,25,32,.68)}
+.telefone-tutorial h2{font-size:21px;margin:0 0 12px}.telefone-tutorial p{font-size:14px;line-height:1.5;margin:12px 0}
+.telefone-exemplo{display:flex;gap:8px;align-items:end;justify-content:center;background:#f9eef2;border-radius:12px;padding:14px 8px;font-weight:700;font-size:16px}
+.telefone-exemplo span{display:flex;flex-direction:column;gap:4px}.telefone-exemplo small{font-size:11px;font-weight:400}.telefone-tutorial button{width:100%;background:#875768;color:#fff}
+#telefoneDDD:focus{outline:3px solid #c28ca3;outline-offset:2px}

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Petlyne - Banho e Tosa</title>
     <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" href="style.css?v=9.0.7">
+    <link rel="stylesheet" href="style.css?v=9.0.7-tel1">
 </head>
 
 <body>
@@ -19,8 +19,14 @@
     <section class="card">
 <div class="form-grid">
             <div>
-                <label for="telefone">Telefone Celular</label>
-                <input type="tel" id="telefone" placeholder="(11) 99999-9999" maxlength="15" inputmode="numeric" autocomplete="tel">
+                <label for="telefoneDDD">Celular / WhatsApp <button type="button" id="telefoneTutorialAbrir" class="telefone-ajuda" aria-label="Como preencher o telefone">?</button></label>
+                <div class="telefone-grupo">
+                    <div><label>País</label><span class="telefone-pais">🇧🇷 +55</span></div>
+                    <div><label for="telefoneDDD">DDD</label><input type="tel" id="telefoneDDD" placeholder="11" inputmode="numeric" autocomplete="tel-area-code" aria-describedby="telefoneFeedback"></div>
+                    <div><label for="telefoneCelular">Celular</label><input type="tel" id="telefoneCelular" placeholder="99999-9999" inputmode="numeric" autocomplete="tel-local" aria-describedby="telefoneFeedback"></div>
+                </div>
+                <input type="hidden" id="telefone">
+                <small id="telefoneFeedback" class="telefone-feedback" aria-live="polite">Exemplo: (11) 99999-9999</small>
             </div>
 
             <div>
@@ -261,12 +267,19 @@
     </div>
 </div>
 
+<dialog id="telefoneTutorial" class="telefone-tutorial" aria-labelledby="telefoneTutorialTitulo">
+    <h2 id="telefoneTutorialTitulo">📱 Atenção ao seu WhatsApp!</h2>
+    <p>Informe o DDD da sua cidade e os 9 números do celular. O código do Brasil (+55) já está preenchido.</p>
+    <div class="telefone-exemplo"><span>🇧🇷 +55</span><span><small>DDD</small>11</span><span><small>Celular</small>99999-9999</span></div>
+    <p>Confira seu número para receber informações sobre o agendamento.</p>
+    <button type="button" id="telefoneTutorialFechar">Entendi, vamos agendar!</button>
+</dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="js/firebase-config.js?v=7.0.0"></script>
 <script src="js/precos-v9.js?v=9.0.20"></script>
-<script src="app.js?v=9.0.20-dec2026"></script>
+<script src="app.js?v=9.0.20-dec2026-tel1"></script>
 
 </body>
 </html>
