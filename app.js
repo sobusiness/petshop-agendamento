@@ -1,6 +1,12 @@
 const horaInicio = 9;
 const horaFim = 17;
 const diasFechados = [0, 1];
+
+// Excecao temporaria: segundas-feiras de dezembro de 2026.
+function diaFechadoAgenda(data) {
+    return diasFechados.includes(data.getDay()) &&
+        !(data.getDay() === 1 && data.getFullYear() === 2026 && data.getMonth() === 11);
+}
 const racasPorteBanhoTosa = [
     {
         "raca": "Akita",
@@ -1842,9 +1848,7 @@ async function executarCarregamentoHorariosDisponiveis(minhaSequencia, chaveEspe
     }
 
     const data = new Date(dataSelecionada + "T00:00:00");
-    const diaSemana = data.getDay();
-
-    if (diasFechados.includes(diaSemana)) {
+    if (diaFechadoAgenda(data)) {
         selectHorario.innerHTML = "<option>Petshop fechado neste dia</option>";
         return;
     }
@@ -2543,7 +2547,7 @@ validarAgendamento=function(){
  if(beneficioClubeSelecionado?.tipo==='banhoGratis' && beneficioClubeSelecionado.pet===document.getElementById('pet').value.trim() && !resumo.itens.some(i=>i.beneficioClube==='banhoGratis')){mostrarAlerta('Selecione Banho para utilizar o banho grátis.');return false;}
  const data=document.getElementById('data').value;const hora=document.getElementById('horario').value;
  const hoje=new Date();const dia=new Date(data+'T00:00:00');
- if(!/^\d{2}:\d{2}$/.test(hora)||hora==='12:00'||hora==='12:30'||diasFechados.includes(dia.getDay())||new Date(data+'T'+hora)<hoje){mostrarAlerta('Selecione uma data e horário disponíveis.');return false;}
+ if(!/^\d{2}:\d{2}$/.test(hora)||hora==='12:00'||hora==='12:30'||diaFechadoAgenda(dia)||new Date(data+'T'+hora)<hoje){mostrarAlerta('Selecione uma data e horário disponíveis.');return false;}
  return true;
 };
 function capturarPetV9(){

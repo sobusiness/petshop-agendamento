@@ -5175,6 +5175,11 @@ function assinaturaEdicaoV97(v){
  return JSON.stringify(v);
 }
 function atualizarTotalEdicaoV9(){document.getElementById('edicaoTotalV9').textContent='Total: '+formatarMoeda(edicaoReservaV9.pets.reduce((t,p)=>t+p.servicos.reduce((v,s)=>v+Number(s.valor||0),0),0));}
+// Excecao temporaria: segundas-feiras de dezembro de 2026.
+function diaFechadoAgendaEdicaoV9(data) {
+    return [0, 1].includes(data.getDay()) &&
+        !(data.getDay() === 1 && data.getFullYear() === 2026 && data.getMonth() === 11);
+}
 async function salvarEdicaoAgendamentoV9(e){
  e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
  const erro=document.getElementById('edicaoErroV9');erro.textContent='';
@@ -5186,7 +5191,7 @@ async function salvarEdicaoAgendamentoV9(e){
   const duracao=Number(original.duracaoMinutos||30);const inicio=horarioParaMinutos(horario),fim=inicio+duracao;
   const mudou=data!==original.data||horario!==original.horario;
   if(mudou){
-   if([0,1].includes(new Date(data+'T12:00:00').getDay())||inicio<540||fim>1020||inicio<780&&fim>720||inicio%30!==0||new Date(data+'T'+horario)<new Date())throw Error('Escolha um horário válido: 09h–17h, sem almoço, domingo ou segunda-feira (dias fechados na base enviada).');
+   if(diaFechadoAgendaEdicaoV9(new Date(data+'T12:00:00'))||inicio<540||fim>1020||inicio<780&&fim>720||inicio%30!==0||new Date(data+'T'+horario)<new Date())throw Error('Escolha um horário válido: 09h–17h, sem almoço e em dia de funcionamento.');
    const [s,b]=await Promise.all([db.collection('agendamentos').where('data','==',data).get({source:'server'}),db.collection('bloqueiosAgenda').where('data','==',data).get({source:'server'})]);
    if(s.docs.some(d=>d.id!==id&&d.data().status!=='Cancelado'&&horariosSobrepostos(horario,duracao,d.data().horario,Number(d.data().duracaoMinutos||30))))throw Error('Já existe uma reserva neste horário.');
    if(b.docs.some(d=>d.data().status==='Ativo'&&horariosSobrepostos(horario,duracao,d.data().inicio,horarioParaMinutos(d.data().fim)-horarioParaMinutos(d.data().inicio))))throw Error('Este horário está bloqueado.');
