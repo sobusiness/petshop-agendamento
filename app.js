@@ -1484,7 +1484,8 @@ function obterServicoPrincipalSelecionado() {
 }
 
 function montarOptionsServicosPrincipais(especie) {
-    const servicos = obterServicosPrincipaisPorEspecie(especie);
+    const porte = document.getElementById("porte").value;
+    const servicos = obterServicosPrincipaisPorEspecie(especie).filter(r=>!r.porte||!porte||r.porte===porte);
     const ehGoldenRetriever = racaSelecionadaEhGoldenRetriever();
 
     let nomesUnicos = [...new Set(servicos.map(servico => servico.nome).filter(Boolean))];
@@ -1497,25 +1498,7 @@ function montarOptionsServicosPrincipais(especie) {
         return true;
     });
 
-    if (nomesUnicos.length === 0) {
-        if (especie === "Cão") {
-            return `
-                <option value="">Selecione</option>
-                <option value="Banho">Banho</option>
-                <option value="Tosa">Tosa</option>
-                ${ehGoldenRetriever ? `<option value="Trimming (Golden)">Trimming (Golden)</option>` : ""}
-            `;
-        }
-
-        if (especie === "Gato") {
-            return `
-                <option value="">Selecione</option>
-                <option value="Banho a Seco">Banho a Seco</option>
-            `;
-        }
-
-        return `<option value="">Selecione a espécie primeiro</option>`;
-    }
+    if (nomesUnicos.length === 0) return '<option value="">Nenhum serviço principal disponível</option>';
 
     const options = nomesUnicos
         .map(nome => `<option value="firebase:${nome}">${nome}</option>`)
@@ -2331,6 +2314,12 @@ async function confirmarAgendamentoFinal() {
     alternarConfirmacaoPreviaProcessando(true);
 
     try {
+        await lerCatalogoV9(true);
+        const alterado = dadosPreAgendamento.pets.some(p=>{
+            const atual=montarServicosPetV92(p);
+            return atual.erro || JSON.stringify(atual.itens)!==JSON.stringify(p.servicos);
+        });
+        if(alterado){fecharPrevia();mostrarAlerta('O catálogo mudou. Recarregue a página e selecione novamente os serviços disponíveis.');return;}
         const disponibilidade = await validarDisponibilidadeFinalFirestore(dadosPreAgendamento);
 
         if (!disponibilidade.disponivel) {
@@ -2470,6 +2459,7 @@ document.addEventListener("visibilitychange", () => {
 // O monitoramento técnico continua disponível no painel administrativo, enquanto
 // o fluxo crítico de agendamento permanece isolado e sem interceptadores globais.
 // V9 — catálogo por porte e reserva com serviços individuais por pet.
+let catalogoPublicoDisponivelV9 = false;
 let petsReservaV9 = [];
 let modoPetsV92 = "unico";
 let carregandoPetV92 = false;
@@ -2479,8 +2469,23 @@ let modeloServicosV93 = null;
 const camposPetV9=['pet','especie','sexo','raca','porte','observacaoPet','servicoPrincipal','tipoTosa'];
 const adicionaisPetV9={adicionalHidratacao:'Hidratação',adicionalTosaHigienica:'Tosa Higiênica Avulsa',adicionalAntiParasitas:'Tratamento Anti-Pulgas',adicionalCorteUnha:'Corte de Unha',adicionalDesembolo:'Desembolo',adicionalDentes:'Escovação de Dentes'};
 carregarServicosPrincipaisCliente = async function(){
- await lerCatalogoV9();
- servicosPrincipaisCliente=catalogoV9.filter(r=>!Object.values(adicionaisPetV9).includes(r.nome));
+ try { await lerCatalogoV9(true); catalogoPublicoDisponivelV9=true; }
+ catch(e){ console.error(e); catalogoPublicoDisponivelV9=false; }
+ servicosPrincipaisCliente=catalogoPublicoDisponivelV9?catalogoV9.filter(r=>!Object.values(adicionaisPetV9).includes(r.nome)):[];
+ atualizarServicosPorEspecie();
+};
+const atualizarEspecieCatalogoV9=atualizarServicosPorEspecie;
+atualizarServicosPorEspecie=function(){
+ atualizarEspecieCatalogoV9();
+ const especie=document.getElementById('especie').value,porte=document.getElementById('porte').value;
+ Object.entries(adicionaisPetV9).forEach(([id,nome])=>{
+  const el=document.getElementById(id),r=catalogoPublicoDisponivelV9&&precoRegraV9(nome,especie,porte);
+  const disponivel=!!r&&!!especie&&!(especie==='Gato'&&['Hidratação','Desembolo'].includes(nome));
+  el.disabled=!disponivel; if(!disponivel)el.checked=false;
+  el.closest('.checkbox-line').style.display=disponivel?'flex':'none';
+  if(disponivel){const span=el.closest('.checkbox-line').querySelector('span');if(span)span.textContent=nome+' — '+formatarMoeda(r.preco);}
+ });
+ atualizarResumoServicos();
 };
 servicoPrecisaPelagem=()=>false;
 controlarCamposServico=function(){
@@ -2488,14 +2493,17 @@ controlarCamposServico=function(){
  document.getElementById('pelagem').value='';
  const principal=obterServicoPrincipalSelecionado()?.nome || document.getElementById('servicoPrincipal').value;
  document.getElementById('areaTipoTosa').style.display=principal==='Tosa'?'block':'none';
- if(principal!=='Tosa') document.getElementById('tipoTosa').value='';
+ const tipo=document.getElementById('tipoTosa'), anterior=tipo.value;
+ const porte=document.getElementById('porte').value, especie=document.getElementById('especie').value;
+ tipo.innerHTML='<option value="">Selecione</option>'+catalogoV9.filter(r=>catalogoPublicoDisponivelV9&&r.ativo!==false&&r.nome==='Tosa'&&r.especie===especie&&r.porte===porte).map(r=>`<option value="${escaparV9(r.tipoTosa)}">${escaparV9(r.tipoTosa)}</option>`).join('');
+ tipo.value=principal==='Tosa'?anterior:'';
  atualizarResumoServicos();
 };
 function montarServicosPetV92(p){
  const porte=obterPortePorRaca(p.raca,p.especie);
  const nome=String(p.servicoPrincipal||'').replace(/^firebase:/,'');
  const regra=precoRegraV9(nome,p.especie,porte,p.tipoTosa||'');
- const itens=[];let erro='';
+ const itens=[];let erro=catalogoPublicoDisponivelV9?'':'Catálogo temporariamente indisponível.';
  if(nome && (!regra || /Trimming/i.test(nome)&&String(p.raca).toLowerCase()!=='golden retriever')) erro=`${p.pet}: serviço indisponível para a raça, porte ou tipo de tosa. Escolha outro serviço ou edite este pet individualmente.`;
  if(regra&&!erro) itens.push({nome:regra.nome+(regra.tipoTosa?' '+regra.tipoTosa:'')+(regra.porte?' ('+regra.porte+')':''),valor:Number(regra.preco),regraId:regra.id});
  Object.entries(adicionaisPetV9).forEach(([id,n])=>{
@@ -2504,7 +2512,7 @@ function montarServicosPetV92(p){
  if(beneficioClubeSelecionado && p.pet===beneficioClubeSelecionado.pet){
   const tipo=beneficioClubeSelecionado.tipo;
   let item=itens.find(i=>tipo==='hidratacao'?i.nome==='Hidratação':/^Banho/.test(i.nome));
-  if(tipo==='hidratacao'&&!item){item={nome:'Hidratação',valor:0};itens.push(item);}
+  if(tipo==='hidratacao'&&!item){const r=precoRegraV9('Hidratação',p.especie,porte);if(r){item={nome:'Hidratação',valor:0,regraId:r.id};itens.push(item);}else erro='Hidratação indisponível.';}
   if(item){item.valor=0;item.beneficioClube=tipo;item.nome+=' — Prêmio Clube PetLyne';}
  }
  return {itens,total:itens.reduce((v,i)=>v+i.valor,0),porte,erro};
@@ -2549,6 +2557,7 @@ validarAgendamento=function(){
  }
  if(!telefoneBrasileiroValido(document.getElementById('telefone').value.replace(/\D/g,''))){mostrarAlerta('Digite um celular válido com DDD e 9 dígitos.');return false;}
  const resumo=calcularServicosSelecionados();
+ if(resumo.erro){mostrarAlerta(resumo.erro);return false;}
  const principal=obterServicoPrincipalSelecionado()?.nome || document.getElementById('servicoPrincipal').value;
  if(principal&&!precoRegraV9(principal,document.getElementById('especie').value,document.getElementById('porte').value,document.getElementById('tipoTosa').value)){mostrarAlerta('Selecione um serviço e tipo de tosa disponíveis para a raça e porte.');return false;}
  if(!resumo.itens.length){mostrarAlerta('Selecione pelo menos um serviço para este pet.');return false;}
